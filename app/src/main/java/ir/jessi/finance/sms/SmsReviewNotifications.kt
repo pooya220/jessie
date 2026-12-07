@@ -71,6 +71,7 @@ object SmsReviewNotifications {
 
         manager.notify(reviewId.toInt(), NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_jessi)
+                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.jessi_brand))
             .setContentTitle(if (isTest) "جسی • پیامک آزمایشی" else "جسی • پیامک بانکی جدید")
             .setContentText("یک $type جدید منتظر ثبت یا نادیده گرفتن است")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -99,6 +100,7 @@ object SmsReviewNotifications {
         context.getSystemService(NotificationManager::class.java).notify(
             TEST_ID, NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_jessi)
+                .setLargeIcon(android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.jessi_brand))
                 .setContentTitle("جسی • تست اعلان")
                 .setContentText("اعلان‌های جسی فعال هستند؛ این پیام تراکنش نیست.")
                 .setPriority(NotificationCompat.PRIORITY_HIGH)

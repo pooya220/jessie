@@ -55,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -510,11 +511,13 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
                     verticalArrangement = Arrangement.spacedBy(1.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text(
-                        "جسی", fontSize = 22.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = jessiReadableText(MaterialTheme.colorScheme.onSurface)
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Image(painterResource(R.drawable.jessi_brand), contentDescription = null,
+                            modifier = Modifier.size(29.dp).clip(RoundedCornerShape(8.dp)))
+                        Text("جسی", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                            color = jessiReadableText(MaterialTheme.colorScheme.onSurface))
+                    }
                     Text(
                         "Powerd by PR",
                         color = jessiReadableText(muted),
@@ -1285,6 +1288,7 @@ private fun SettingsPage(
     pinSecurity: PinSecurity, onSecurityChanged: () -> Unit,
     versionName: String
 ) {
+    val notificationContext = LocalContext.current
     var section by remember { mutableStateOf("home") }
     val titles = mapOf(
         "appearance" to "ظاهر و پس‌زمینه",
@@ -1385,6 +1389,39 @@ private fun SettingsPage(
         }
 
         if (section == "sms") {
+        Tile(Modifier.fillMaxWidth(), accent = financeBlue) {
+            SettingsGroupTitle(Icons.Outlined.NotificationsActive,
+                "صدا و ویبره اعلان‌ها", accent = financeBlue)
+            Text("برای هر نوع اعلان، صدای دلخواه، حالت بی‌صدا، لرزش و نمایش روی صفحه قفل را جداگانه تنظیم کن. گزینه‌های موجود به گوشی بستگی دارد.",
+                fontSize = 12.sp, color = jessiReadableText(muted))
+            listOf(
+                "پیامک بانکی" to SmsReviewNotifications.CHANNEL_ID,
+                "یادآوری اقساط" to FinanceReminderScheduler.CHANNEL_INSTALLMENT,
+                "هشدار بودجه" to FinanceReminderScheduler.CHANNEL_BUDGET
+            ).forEach { (label, channelId) ->
+                OutlinedButton(onClick = {
+                    SmsReviewNotifications.ensureChannel(notificationContext)
+                    FinanceReminderScheduler.ensureChannels(notificationContext)
+                    val intent = Intent(AndroidSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                        putExtra(AndroidSettings.EXTRA_APP_PACKAGE, notificationContext.packageName)
+                        putExtra(AndroidSettings.EXTRA_CHANNEL_ID, channelId)
+                    }
+                    try {
+                        notificationContext.startActivity(intent)
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        onSystemSettings()
+                    }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Outlined.NotificationsActive, contentDescription = null,
+                        modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text(label + " • تنظیم صدا و لرزش")
+                }
+            }
+            OutlinedButton(onClick = onTestNotification, modifier = Modifier.fillMaxWidth()) {
+                Text("تست اعلان پیامک بانکی")
+            }
+        }
         Tile(Modifier.fillMaxWidth(), accent = financePurple) {
             SettingsGroupTitle(Icons.Outlined.NotificationsActive,
                 "هشدارهای مالی", accent = financePurple)

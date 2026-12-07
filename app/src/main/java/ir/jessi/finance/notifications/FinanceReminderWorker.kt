@@ -40,8 +40,8 @@ object FinanceReminderScheduler {
 
     private const val PERIODIC_WORK = "jessi_finance_reminders_periodic_v1"
     private const val NOW_WORK = "jessi_finance_reminders_check_v1"
-    private const val CHANNEL_BUDGET = "jessi_budget_90_v1"
-    private const val CHANNEL_INSTALLMENT = "jessi_installment_due_v1"
+    const val CHANNEL_BUDGET = "jessi_budget_90_v1"
+    const val CHANNEL_INSTALLMENT = "jessi_installment_due_v1"
     private const val DIAGNOSTICS_PREF = "jessi_reminder_diagnostics_v1"
     private const val TEST_NOTIFICATION_ID = 8813
 
@@ -63,7 +63,7 @@ object FinanceReminderScheduler {
         )
     }
 
-    private fun ensureChannels(context: Context) {
+    fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel(
             CHANNEL_BUDGET, "هشدار ۹۰٪ بودجه", NotificationManager.IMPORTANCE_DEFAULT
@@ -105,6 +105,7 @@ object FinanceReminderScheduler {
         manager.notify("jessi_due_test", TEST_NOTIFICATION_ID,
             NotificationCompat.Builder(context, CHANNEL_INSTALLMENT)
                 .setSmallIcon(R.drawable.ic_stat_jessi)
+                            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.jessi_brand))
                 .setContentTitle("جسی • تست یادآوری قسط")
                 .setContentText("یادآور اقساط فعال است؛ این اعلان آزمایشی است و هیچ پرداختی ثبت نشده.")
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -178,6 +179,7 @@ object FinanceReminderScheduler {
                     manager.notify("jessi_budget_" + alert.budgetId, 8811,
                         NotificationCompat.Builder(context, CHANNEL_BUDGET)
                             .setSmallIcon(R.drawable.ic_stat_jessi)
+                            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.jessi_brand))
                             .setContentTitle("جسی • هشدار بودجه " + alert.category)
                             .setContentText("مصرف بودجه به " + shownPercent +
                                 "٪ رسیده (" + number + " تومان).")
@@ -221,6 +223,7 @@ object FinanceReminderScheduler {
                     manager.notify("jessi_due_" + debtId, 8812,
                         NotificationCompat.Builder(context, CHANNEL_INSTALLMENT)
                             .setSmallIcon(R.drawable.ic_stat_jessi)
+                            .setLargeIcon(android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.jessi_brand))
                             .setContentTitle(title)
                             .setContentText(
                                 amount + " تومان پرداخت‌نشده • " +
