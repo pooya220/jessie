@@ -76,21 +76,21 @@ private val muted: Color @Composable get() = MaterialTheme.colorScheme.onSurface
 private val danger: Color @Composable get() = MaterialTheme.colorScheme.error
 
 private val lightColors = lightColorScheme(
-    primary = Color(0xFF008E5B), onPrimary = Color.White,
-    secondary = Color(0xFF087D91), background = Color(0xFFF5FAF8),
-    surface = Color.White, surfaceVariant = Color(0xFFEAF4F0),
-    onSurface = Color(0xFF152A2D), onSurfaceVariant = Color(0xFF627980),
-    error = Color(0xFFD83D67), outline = Color(0xFFDCEBE8)
+    primary = Color(0xFF6941C6), onPrimary = Color.White,
+    secondary = Color(0xFF166EAD), background = Color(0xFFF3F5FC),
+    surface = Color.White, surfaceVariant = Color(0xFFEDEAF9),
+    onSurface = Color(0xFF1B2245), onSurfaceVariant = Color(0xFF626A88),
+    error = Color(0xFFD83D67), outline = Color(0xFFDADDF0)
 )
 private val darkColors = darkColorScheme(
-    primary = Color(0xFFD062FF), onPrimary = Color.White,
-    secondary = Color(0xFF41DDFB), onSecondary = Color.White,
+    primary = Color(0xFFA68AFF), onPrimary = Color.White,
+    secondary = Color(0xFF57D9F6), onSecondary = Color.White,
     background = Color(0xFF000000), onBackground = Color.White,
-    surface = Color(0xFF151027), surfaceVariant = Color(0xFF241935),
-    onSurface = Color.White, onSurfaceVariant = Color.White,
+    surface = Color(0xFF101731), surfaceVariant = Color(0xFF1B2343),
+    onSurface = Color(0xFFF6F4FF), onSurfaceVariant = Color(0xFFB8C2DE),
     onPrimaryContainer = Color.White, onSecondaryContainer = Color.White,
     onTertiaryContainer = Color.White, onError = Color.White,
-    error = Color(0xFFFF699E), outline = Color(0xFF3B4078)
+    error = Color(0xFFFF699E), outline = Color(0xFF353E65)
 )
 internal val LocalJessiDark = compositionLocalOf { true }
 
@@ -100,7 +100,7 @@ private val financeAqua: Color @Composable get() =
 private val financeBlue: Color @Composable get() =
     if (LocalJessiDark.current) Color(0xFF43C8FF) else Color(0xFF2477C8)
 private val financePurple: Color @Composable get() =
-    if (LocalJessiDark.current) Color(0xFFD062FF) else Color(0xFF8450C8)
+    if (LocalJessiDark.current) Color(0xFFA68AFF) else Color(0xFF6941C6)
 private val financeAmber: Color @Composable get() =
     if (LocalJessiDark.current) Color(0xFFFFC779) else Color(0xFFB47827)
 
@@ -524,9 +524,9 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
                 val headerButtonShape = RoundedCornerShape(16.dp)
                 val headerGlass = Brush.linearGradient(
                     if (darkMode) listOf(
-                        Color(0xFF321A46), Color(0xFF142647), Color(0xFF3A1B42)
+                        Color(0xFF1B2550), Color(0xFF111D3D), Color(0xFF2A2054)
                     ) else listOf(
-                        Color(0xFFF7EBFF), Color(0xFFEBF3FF), Color(0xFFFFF0F9)
+                        Color(0xFFF0EAFF), Color(0xFFE8F2FF), Color(0xFFF8F5FF)
                     )
                 )
                 IconButton(
@@ -536,8 +536,8 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
                         .background(headerGlass)
                         .border(
                             1.dp,
-                            if (darkMode) Color(0xFF9B7BCC).copy(alpha = .60f)
-                            else Color(0xFFD7BFE9),
+                            if (darkMode) Color(0xFF777CC9).copy(alpha = .60f)
+                            else Color(0xFFD9D1F3),
                             headerButtonShape
                         )
                 ) {
@@ -579,16 +579,16 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
             val dockShape = RoundedCornerShape(36.dp)
             val dockGlass = Brush.linearGradient(
                 if (darkMode) listOf(
-                    Color(0xF218203E), Color(0xF0211634), Color(0xF31C142F)
+                    Color(0xF2101936), Color(0xF01A2043), Color(0xF31B1638)
                 ) else listOf(
                     Color(0xF8FFFFFF), Color(0xEDF0F3FF), Color(0xF7FFFFFF)
                 )
             )
             val dockStroke = Brush.horizontalGradient(
                 if (darkMode) listOf(
-                    Color(0xFF669DF6).copy(alpha = .7f),
-                    Color(0xFFC782ED).copy(alpha = .8f),
-                    Color(0xFFF17FC2).copy(alpha = .75f)
+                    Color(0xFF479BFA).copy(alpha = .7f),
+                    Color(0xFF9370FF).copy(alpha = .8f),
+                    Color(0xFFD276EC).copy(alpha = .75f)
                 ) else listOf(
                     Color.White, Color(0xFFCBBEF4), Color.White
                 )
@@ -691,10 +691,10 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
                                         )
                                         .clip(CircleShape)
                                         .background(Brush.linearGradient(listOf(
-                                            Color(0xFFB66CFF).copy(alpha = progress),
-                                            Color(0xFF7361EE).copy(alpha = progress),
-                                            Color(0xFF429CFD).copy(alpha = progress),
-                                            Color(0xFFF083D0).copy(alpha = progress)
+                                            Color(0xFFA16AFF).copy(alpha = progress),
+                                            Color(0xFF6959EE).copy(alpha = progress),
+                                            Color(0xFF279EF2).copy(alpha = progress),
+                                            Color(0xFFC36BFA).copy(alpha = progress)
                                         )))
                                         .border(
                                             1.dp * progress,
@@ -1833,16 +1833,16 @@ private fun Tile(
         if (dark) financePurple else financeAqua
     } else accent
     val shape = RoundedCornerShape(18.dp)
-    val base = if (dark) Color(0xE5110F20) else Color(0xCEF7FBFF)
+    val base = if (dark) Color(0xF2111830) else Color(0xF5FAFBFF)
     val aurora = if (dark) Brush.linearGradient(listOf(
-        Color(0xEF2A1747), Color(0xEA132B4C),
-        Color(0xEB3A1744), Color(0xF1131027)
+        Color(0xF2192344), Color(0xF2132140),
+        Color(0xF2221E43), Color(0xF1111830)
     )) else Brush.linearGradient(listOf(
-        Color(0xCFF1EAFB), Color(0xD5F1FAFF), Color(0xCDECF9F6), Color(0xCFFDFBFF)
+        Color(0xF6F4F0FF), Color(0xF5F0F7FF), Color(0xF8F5F8FF), Color(0xF9FFFFFF)
     ))
     val glow = Brush.radialGradient(listOf(
-        if (dark) Color(0x543E62F4) else tint.copy(alpha = .095f),
-        if (dark) Color(0x23FF6FCA) else Color.Transparent,
+        if (dark) Color(0x253E62F4) else tint.copy(alpha = .095f),
+        if (dark) Color(0x12B466FF) else Color.Transparent,
         Color.Transparent
     ), radius = 560f)
     Surface(
@@ -1932,22 +1932,22 @@ private fun Dashboard(
     // undated or fully-settled records. Do not include the total lifetime balance.
     val nextMonthDue = UpcomingDebtPlanner.nextMonth(debts, nowEpoch)
     val heroGradient = if (dark)
-        Brush.linearGradient(listOf(Color(0xF42B174A), Color(0xEE142B53), Color(0xED461A46)))
-    else Brush.linearGradient(listOf(Color(0xE9F3ECFB), Color(0xE6EBF7FF), Color(0xE6E8F8F2)))
+        Brush.linearGradient(listOf(Color(0xF3212861), Color(0xF2123560), Color(0xF32C1B58)))
+    else Brush.linearGradient(listOf(Color(0xF1E9E4FF), Color(0xF2E5F4FF), Color(0xF5F4F1FF)))
     val heroShape = RoundedCornerShape(19.dp)
 
     // Dashboard follows the reference top-to-bottom, using real account and period data.
     Column(
         Modifier.fillMaxWidth().clip(heroShape).background(heroGradient)
             .border(BorderStroke(1.dp,
-                if (dark) Color(0xFFB483F7).copy(alpha = .56f)
-                else Color(0xFFC7DCEC)), heroShape)
+                if (dark) Color(0xFF8979F2).copy(alpha = .56f)
+                else Color(0xFFD2D2EE)), heroShape)
             .padding(11.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Surface(
-                color = if (dark) Color(0xFF59318C) else Color(0xFFD9F5E5),
+                color = if (dark) Color(0xFF363477) else Color(0xFFE5DDFB),
                 shape = RoundedCornerShape(13.dp)
             ) {
                 Icon(Icons.Filled.AccountBalanceWallet, contentDescription = null,
@@ -2247,12 +2247,12 @@ private fun FinanceSectionHero(
     val shape = RoundedCornerShape(15.dp)
     val gradient = if (dark) Brush.linearGradient(
         listOf(
-            highlight.copy(alpha = .25f), Color(0xE32D184B),
-            Color(0xDC173356), Color(0xE536173C)
+            highlight.copy(alpha = .25f), Color(0xF01D2851),
+            Color(0xEC152A49), Color(0xF0231C49)
         )
     ) else Brush.linearGradient(
         listOf(
-            highlight.copy(alpha = .12f), Color(0xDFF4F0FD), Color(0xE5ECF8FD)
+            highlight.copy(alpha = .12f), Color(0xF5F1EDFF), Color(0xF6EFF7FF)
         )
     )
     Column(

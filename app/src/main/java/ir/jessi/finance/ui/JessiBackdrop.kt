@@ -37,8 +37,8 @@ private fun palette(style: String, dark: Boolean): List<Color> = when(style) {
         else listOf(Color(0xFFF8EBF6), Color(0xFFFBE5D7), Color(0xFFF7F3F3))
     "minimal" -> if (dark) listOf(Color(0xFF11152A), Color(0xFF171C32))
         else listOf(Color(0xFFF7F9FB), Color(0xFFEAF3F5))
-    else -> if (dark) listOf(Color(0xFF090E2B), Color(0xFF1C153B), Color(0xFF0A2435))
-        else listOf(Color(0xFFF0ECFD), Color(0xFFE5F7F8), Color(0xFFF1F6FD))
+    else -> if (dark) listOf(Color(0xFF080D25), Color(0xFF121B38), Color(0xFF1A1334))
+        else listOf(Color(0xFFF1EEFC), Color(0xFFE9F4FF), Color(0xFFF9F7FF))
 }
 
 @Composable
@@ -88,7 +88,7 @@ fun JessiBackdrop(
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(
-                            if (dark) Color(0x6636D7FF) else Color(0x554EA4F0),
+                            if (dark) Color(0x3536A8FF) else Color(0x334EA4F0),
                             Color.Transparent
                         ), center = a, radius = span * .72f
                     ), radius = span * .72f, center = a
@@ -96,7 +96,7 @@ fun JessiBackdrop(
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(
-                            if (dark) Color(0x66CE78FF) else Color(0x44CB8BDD),
+                            if (dark) Color(0x3E9363FF) else Color(0x30A78BFA),
                             Color.Transparent
                         ), center = b, radius = span * .66f
                     ), radius = span * .66f, center = b

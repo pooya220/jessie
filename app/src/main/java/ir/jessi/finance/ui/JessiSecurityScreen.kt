@@ -2,6 +2,9 @@ package ir.jessi.finance.ui
 
 import androidx.biometric.BiometricManager
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import ir.jessi.finance.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.rememberScrollState
@@ -77,10 +80,10 @@ fun JessiLockScreen(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = .12f),
                     shape = RoundedCornerShape(17.dp)
                 ) {
-                    Icon(
-                        Icons.Outlined.Lock, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(11.dp).size(27.dp)
+                    Image(
+                        painter = painterResource(R.drawable.ic_jessi),
+                        contentDescription = "جسی",
+                        modifier = Modifier.padding(3.dp).size(43.dp)
                     )
                 }
                 Text("جسی", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp,
