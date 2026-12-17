@@ -66,9 +66,9 @@ fun JessiLockScreen(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = .76f),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = .94f),
             border = androidx.compose.foundation.BorderStroke(
-                1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .25f)
+                1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .38f)
             )
         ) {
             Column(
@@ -76,16 +76,12 @@ fun JessiLockScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = .12f),
-                    shape = RoundedCornerShape(17.dp)
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_jessi),
-                        contentDescription = "جسی",
-                        modifier = Modifier.padding(3.dp).size(43.dp)
-                    )
-                }
+                // The logo is the standalone wallet, not a square launcher tile.
+                Image(
+                    painter = painterResource(R.drawable.ic_jessi),
+                    contentDescription = "جسی",
+                    modifier = Modifier.size(49.dp)
+                )
                 Text("جسی", fontWeight = FontWeight.ExtraBold, fontSize = 20.sp,
                     color = jessiReadableText(MaterialTheme.colorScheme.onSurface))
                 OutlinedTextField(
