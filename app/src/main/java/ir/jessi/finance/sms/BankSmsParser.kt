@@ -18,17 +18,7 @@ object BankSmsParser {
     private val currencyAmount = Regex("""([0-9][0-9,٬،. ]{0,24})\s*(ریال|تومان)""")
     // Some banks send only a negative amount on a line, followed by date and balance.
     private val signedLine = Regex("""^(?:مبلغ\s*[:：]?\s*)?([0-9][0-9,٬،.]{0,20})\s*([+＋\-−])\s*$""")
-    private val shahrTransferTitle = Regex("""^انتقال\s+وجه\s+با\s+سپرده$""")
-    private val depositDestination = Regex("""^واریز\s+به\s*[:：]\s*[0-9][0-9 -]{5,}$""")
-    private val labeledAmount = Regex("""^مبلغ[ \t]*[:：]?[ \t]*([0-9][0-9,٬،. ]{0,24})[ \t]*(ریال|تومان)$""")
     private val jalaliDate = Regex("""14[0-9]{2}/[0-9]{1,2}/[0-9]{1,2}""")
-
-    private val incoming = listOf("واریز", "واریزی", "بستانکار", "وارد شد", "دریافت شد")
-    private val outgoing = listOf("برداشت", "برداشتی", "خرید", "پرداخت", "بدهکار", "کسر شد")
-    private val verification = listOf(
-        "رمز پویا", "رمز یکبار", "رمز یک بار", "کد تایید", "کد تأیید",
-        "otp", "verification", "احراز هویت"
-    )
 
     /** Also removes bidi-format marks present in copied Persian bank SMS texts. */
     fun normalizeDigits(s: String) = buildString(s.length) {
@@ -57,36 +47,44 @@ object BankSmsParser {
 
     private fun validAmount(toman: Long): Boolean = toman in 1..100_000_000_000L
 
-    fun parse(raw: String, sender: String = ""): Result? {
+    fun parse(raw: String, sender: String = "", rules: SmsRules = SmsRules()): Result? {
         val text = normalizeDigits(raw).lowercase()
         val from = normalizeDigits(sender).lowercase()
-        if (verification.any { text.contains(it) }) return null
+        fun norm(value: String) = normalizeDigits(value).trim().lowercase()
+        fun containsAny(words: List<String>) = words.any { norm(it).isNotBlank() && text.contains(norm(it)) }
+        if (containsAny(rules.verification)) return null
         val context = "$text $from"
-        val bank = when {
-            context.contains("بانک تجارت") || context.contains("tejarat") -> "بانک تجارت"
-            context.contains("بانک سینا") || context.contains("sina") -> "بانک سینا"
-            context.contains("بانک شهر") || from.contains("bank-shahr") || from.contains("bankshahr") -> "بانک شهر"
-            else -> ""
+        val bank = rules.banks.firstOrNull { b ->
+            (b.aliases + b.name).any { norm(it).isNotBlank() && context.contains(norm(it)) }
         }
-        val credit = incoming.any { text.contains(it) }
-        val debit = outgoing.any { text.contains(it) }
-        if (credit && debit) return null
-
-        if (text.contains("انتقال") || text.contains("کارت به کارت")) {
-            // Only recognize the explicit Shahr deposit-destination format. Other
-            // transfers can describe either side of a transaction and need review.
-            val lines = text.lineSequence().map { it.trim().trim('*').trim() }.toList()
-            if (bank != "بانک شهر" || text.contains("کارت به کارت") || debit ||
-                lines.none { shahrTransferTitle.matches(it) } ||
-                lines.none { depositDestination.matches(it) }
-            ) return null
-            val match = lines.mapNotNull { labeledAmount.matchEntire(it) }.singleOrNull() ?: return null
+        val lines = text.lineSequence().map { it.trim().trim('*').trim() }.toList()
+        fun labelPresent(label: String): Boolean {
+            if (label.isBlank()) return true
+            val pattern = Regex("^" + Regex.escape(norm(label)) + """[ \t]*[:：][ \t]*[0-9][0-9 -]{5,}$""")
+            return lines.any { pattern.matches(it) }
+        }
+        val patterns = bank?.patterns.orEmpty().filter { p ->
+            p.title.isNotBlank() && lines.any { it == norm(p.title) }
+        }
+        if (patterns.isNotEmpty()) {
+            val p = patterns.singleOrNull() ?: return null
+            if (p.kind !in listOf("IN", "OUT") || p.amountLabel.isBlank() ||
+                !labelPresent(p.accountLabel) ||
+                (p.excludedLabel.isNotBlank() && labelPresent(p.excludedLabel))) return null
+            val amountPattern = Regex("^" + Regex.escape(norm(p.amountLabel)) +
+                """[ \t]*[:：]?[ \t]*([0-9][0-9,٬،. ]{0,24})[ \t]*(ریال|تومان)$""")
+            val match = lines.mapNotNull { amountPattern.matchEntire(it) }.singleOrNull() ?: return null
             val amount = number(match.groupValues[1]) ?: return null
             val unit = if (match.groupValues[2] == "ریال") RIAL else TOMAN
             val toman = if (unit == RIAL) rialToToman(amount) else amount
             if (!validAmount(toman)) return null
-            return Result(toman, "IN", amount, unit, bank)
+            return Result(toman, p.kind, amount, unit, bank?.name.orEmpty())
         }
+        val credit = containsAny(rules.incoming)
+        val debit = containsAny(rules.outgoing)
+        if (credit && debit) return null
+        // Transfers need an explicit bank rule with a verified amount and direction.
+        if (text.contains("انتقال") || text.contains("کارت به کارت")) return null
 
         val candidates = currencyAmount.findAll(text).filter { match ->
             // Don't ever use a balance as the value being spent/received.
@@ -100,7 +98,7 @@ object BankSmsParser {
             val unit = if (match.groupValues[2] == "ریال") RIAL else TOMAN
             val toman = if (unit == RIAL) rialToToman(amount) else amount
             if (!validAmount(toman)) return null
-            return Result(toman, if (credit) "IN" else "OUT", amount, unit, bank)
+            return Result(toman, if (credit) "IN" else "OUT", amount, unit, bank?.name.orEmpty())
         }
 
         // Signed credit/debit with a Jalali date and balance requires manual unit selection.
@@ -112,6 +110,6 @@ object BankSmsParser {
         if (!validAmount(amount)) return null
         val kind = if (line.groupValues[2] in listOf("+", "＋")) "IN" else "OUT"
         if ((credit && kind != "IN") || (debit && kind != "OUT")) return null
-        return Result(0L, kind, amount, UNKNOWN, bank)
+        return Result(0L, kind, amount, UNKNOWN, bank?.name.orEmpty())
     }
 }

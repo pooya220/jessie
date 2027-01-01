@@ -31,7 +31,7 @@ class BankSmsReceiver : BroadcastReceiver() {
         val text = messages.joinToString(separator = "") { it.messageBody ?: "" }
         val sender = messages.first().originatingAddress.orEmpty()
         val timestamp = messages.first().timestampMillis.takeIf { it > 0 } ?: System.currentTimeMillis()
-        val parsed = BankSmsParser.parse(text, sender)
+        val parsed = BankSmsParser.parse(text, sender, SmsRuleStore.load(context))
         if (parsed == null) {
             SmsDiagnostics.mark(context, SmsDiagnostics.UNRECOGNIZED)
             return
@@ -45,7 +45,8 @@ class BankSmsReceiver : BroadcastReceiver() {
                     val normalized = BankSmsParser.normalizeDigits(text)
                     val matches = accounts.filter { it.last4.length == 4 && normalized.contains(it.last4) }
                     // Only auto-book when exactly one unambiguous registered account matches.
-                    val guessed = matches.singleOrNull()?.id
+                    val mappedId = SmsRuleStore.senderAccounts(context)[SmsRuleStore.senderKey(sender)]
+                    val guessed = accounts.firstOrNull { it.id == mappedId }?.id ?: matches.singleOrNull()?.id
                     val hashInput = "$sender|$text|$timestamp"
                     val hash = MessageDigest.getInstance("SHA-256")
                         .digest(hashInput.toByteArray()).joinToString("") { "%02x".format(it) }
