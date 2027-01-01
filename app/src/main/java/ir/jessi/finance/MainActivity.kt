@@ -19,6 +19,7 @@ import ir.jessi.finance.notifications.FinanceReminderScheduler
 import ir.jessi.finance.widgets.JessiWidgetUpdater
 import ir.jessi.finance.sms.SmsDiagnostics
 import ir.jessi.finance.sms.BankSmsParser
+import ir.jessi.finance.sms.SmsRuleStore
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.fragment.app.FragmentActivity
@@ -351,6 +352,8 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
         mutableStateOf(settings.getBoolean(FinanceReminderScheduler.PREF_INSTALLMENT_ENABLED, true))
     }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    val settingsSection = rememberSaveable { mutableStateOf("home") }
+    LaunchedEffect(showSettings) { if (!showSettings) settingsSection.value = "home" }
     var diagnosticRefresh by remember { mutableIntStateOf(0) }
     var dueReminderDiagnostic by remember { mutableStateOf("") }
     val currentDiagnostic = remember(nowEpoch, showSettings, diagnosticRefresh) {
@@ -498,7 +501,7 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
         containerColor = Color.Transparent,
         contentColor = if (darkMode) Color.White else MaterialTheme.colorScheme.onSurface,
         topBar = {
-            // RTL: settings on the visual right, light/dark on the visual left.
+            // Keep actions on their physical sides in both layout directions.
             // Title is anchored to the true center, independent of action widths.
             Box(
                 Modifier.fillMaxWidth().height(74.dp)
@@ -530,9 +533,12 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
                     )
                 )
                 IconButton(
-                    onClick = { showSettings = !showSettings },
-                    modifier = Modifier.align(Alignment.CenterStart)
-                        .size(45.dp).clip(headerButtonShape)
+                    onClick = {
+                        if (showSettings && settingsSection.value != "home") settingsSection.value = "home"
+                        else showSettings = !showSettings
+                    },
+                    modifier = Modifier.align(Alignment.CenterLeft)
+                        .size(48.dp).clip(headerButtonShape)
                         .background(headerGlass)
                         .border(
                             1.dp,
@@ -552,8 +558,8 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
                 }
                 IconButton(
                     onClick = onToggleTheme,
-                    modifier = Modifier.align(Alignment.CenterEnd)
-                        .size(45.dp).clip(headerButtonShape)
+                    modifier = Modifier.align(Alignment.CenterRight)
+                        .size(48.dp).clip(headerButtonShape)
                         .background(headerGlass)
                         .border(
                             1.dp,
@@ -759,6 +765,7 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
         ) {
             if (showSettings) {
                 SettingsPage(
+                    sectionState = settingsSection, accounts = accounts,
                     widgetBudgets = budgets,
                     historicalExpenseCategories = txs.filter { it.isExpense() }.map { it.expenseChartCategory() }.distinct(),
                     darkMode = darkMode,
@@ -1251,6 +1258,7 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
 
 @Composable
 private fun SettingsPage(
+    sectionState: MutableState<String>, accounts: List<Account>,
     widgetBudgets: List<Budget>,
     historicalExpenseCategories: List<String>,
     darkMode: Boolean, onToggleTheme: () -> Unit,
@@ -1285,13 +1293,15 @@ private fun SettingsPage(
     pinSecurity: PinSecurity, onSecurityChanged: () -> Unit,
     versionName: String
 ) {
-    var section by remember { mutableStateOf("home") }
+    var section by sectionState
     val titles = mapOf(
         "appearance" to "ظاهر و پس‌زمینه",
         "widgets" to "تنظیمات ویجت‌ها",
         "categories" to "دسته‌بندی‌های درآمد و هزینه",
         "security" to "قفل ورود و امنیت",
         "sms" to "پیامک و اعلان‌ها",
+        "smsRules" to "بانک‌ها و کلیدواژه‌ها",
+        "senderAccounts" to "اتصال فرستنده به حساب",
         "diagnostics" to "آزمایش و عیب‌یابی",
         "backup" to "پشتیبان‌گیری",
         "period" to "دوره مالی",
@@ -1299,42 +1309,43 @@ private fun SettingsPage(
     )
     BackHandler(enabled = section != "home") { section = "home" }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (section != "home") {
-                IconButton(onClick = { section = "home" }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Outlined.ArrowForward, contentDescription = "بازگشت به تنظیمات")
-                }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(if (section == "home") "تنظیمات" else titles[section].orEmpty(),
-                    fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = jessiReadableText(androidx.compose.material3.LocalContentColor.current))
-                Text(if (section == "home") "هر موضوع در صفحه جداگانه و مرتب"
-                     else "جسی • تنظیمات", fontSize = 11.sp, color = jessiReadableText(muted))
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(if (section == "home") "تنظیمات" else titles[section].orEmpty(),
+                fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
+                color = jessiReadableText(androidx.compose.material3.LocalContentColor.current))
+            Text(if (section == "home") "تنظیمات جسی بر اساس موضوع"
+                 else "جسی • تنظیمات", fontSize = 11.sp, color = jessiReadableText(muted))
         }
         if (section == "home") {
+            SettingsSectionLabel("ظاهر و نمایش")
             SettingsNavRow(Icons.Outlined.Palette, "ظاهر و پس‌زمینه",
-                "تم، تصویر دلخواه، شدت هاله شیشه‌ای", financeAqua) { section = "appearance" }
+                "تم و تصویر دلخواه", financeAqua) { section = "appearance" }
             SettingsNavRow(Icons.Outlined.Widgets, "تنظیمات ویجت‌ها",
-                "نمایش موجودی و انتخاب پنج بودجه برای هوم‌اسکرین",
-                financeBlue) { section = "widgets" }
+                "نمایش موجودی و بودجه‌ها", financeBlue) { section = "widgets" }
+            SettingsSectionLabel("امور مالی")
             SettingsNavRow(Icons.Outlined.Category, "دسته‌بندی‌های درآمد و هزینه",
-                "مدیریت دسته‌ها و نمایش در نمودار", financePurple) {
-                section = "categories"
-            }
-            SettingsNavRow(Icons.Outlined.Lock, "قفل ورود و امنیت",
-                "اثر انگشت و پین ورود", financePurple) { section = "security" }
-            SettingsNavRow(Icons.Outlined.Sms, "پیامک و اعلان‌ها",
-                "اعلان پیامک، هشدار بودجه و سررسید اقساط", financeBlue) { section = "sms" }
-            SettingsNavRow(Icons.Outlined.BugReport, "آزمایش و عیب‌یابی",
-                "اعلان آزمایشی و تست متن پیامک", financePurple) { section = "diagnostics" }
-            SettingsNavRow(Icons.Outlined.SaveAlt, "پشتیبان‌گیری",
-                "خروجی و بازیابی اطلاعات مالی", financeAqua) { section = "backup" }
+                "مدیریت دسته‌ها و نمایش در نمودار", financePurple) { section = "categories" }
             SettingsNavRow(Icons.Outlined.CalendarMonth, "دوره مالی",
                 "انتخاب ماه شمسی یا دوره حقوق", financeAmber) { section = "period" }
+            SettingsSectionLabel("پیامک و اعلان‌ها")
+            SettingsNavRow(Icons.Outlined.Sms, "پیامک و اعلان‌ها",
+                "اعلان پیامک و یادآوری‌ها", financeBlue) { section = "sms" }
+            SettingsNavRow(Icons.Outlined.Rule, "بانک‌ها و کلیدواژه‌ها",
+                "ویرایش قواعد تشخیص پیامک", financePurple) { section = "smsRules" }
+            SettingsNavRow(Icons.Outlined.AccountBalance, "اتصال فرستنده به حساب",
+                "پیشنهاد خودکار حساب بر اساس فرستنده", financeAqua) { section = "senderAccounts" }
+            SettingsNavRow(Icons.Outlined.BugReport, "آزمایش و عیب‌یابی",
+                "تست متن پیامک و وضعیت اعلان", financePurple) { section = "diagnostics" }
+            SettingsSectionLabel("امنیت و داده‌ها")
+            SettingsNavRow(Icons.Outlined.Lock, "قفل ورود و امنیت",
+                "اثر انگشت و پین ورود", financePurple) { section = "security" }
+            SettingsNavRow(Icons.Outlined.SaveAlt, "پشتیبان‌گیری",
+                "خروجی و بازیابی اطلاعات مالی", financeAqua) { section = "backup" }
             SettingsNavRow(Icons.Outlined.Info, "درباره جسی",
                 "نسخه و اطلاعات نگهداری داده", financeBlue) { section = "about" }
         }
+        if (section == "smsRules") SmsRulesSettings()
+        if (section == "senderAccounts") SenderAccountsSettings(accounts)
         if (section == "categories") {
             Tile(Modifier.fillMaxWidth(), accent = financePurple) {
                 FinanceCategorySettings(onRename = onRenameCategory,
@@ -1588,6 +1599,13 @@ private fun SettingsPage(
 
 
 @Composable
+private fun SettingsSectionLabel(title: String) {
+    Text(title, modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+        color = jessiReadableText(muted))
+}
+
+@Composable
 private fun SettingsNavRow(
     icon: ImageVector, title: String, description: String,
     accent: Color, onClick: () -> Unit
@@ -1615,6 +1633,7 @@ private fun SettingsNavRow(
 
 @Composable
 private fun SmsParserTestSettings(onSimulateSms: (String, String) -> Unit) {
+    val context = LocalContext.current
     var body by remember { mutableStateOf("") }
     var sender by remember { mutableStateOf("") }
     var tested by remember { mutableStateOf(false) }
@@ -1636,7 +1655,7 @@ private fun SmsParserTestSettings(onSimulateSms: (String, String) -> Unit) {
             minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth()
         )
         Button(
-            onClick = { result = BankSmsParser.parse(body, sender); tested = true },
+            onClick = { result = BankSmsParser.parse(body, sender, SmsRuleStore.load(context)); tested = true },
             enabled = body.isNotBlank(), modifier = Modifier.fillMaxWidth()
         ) {
             Icon(Icons.Outlined.Search, contentDescription = null, modifier = Modifier.size(19.dp))
@@ -3427,8 +3446,10 @@ private fun ReviewDialog(
     onReject: () -> Unit
 ) {
     val isSimulation = SmsReviewPolicy.isSimulation(row.fingerprint)
+    val context = LocalContext.current
+    var rememberSender by remember(row.id) { mutableStateOf(false) }
     var testRegistrationConsent by remember(row.id) { mutableStateOf(false) }
-    var accountId by remember(row.id) { mutableStateOf(row.accountGuess ?: accounts.firstOrNull()?.id) }
+    var accountId by remember(row.id) { mutableStateOf(row.accountGuess?.takeIf { id -> accounts.any { it.id == id } } ?: accounts.firstOrNull()?.id) }
     var category by remember(row.id) { mutableStateOf(if (row.kind == "IN") "درآمد" else "سایر") }
     var note by remember(row.id) { mutableStateOf("") }
     var asCollection by remember(row.id) { mutableStateOf(false) }
@@ -3515,6 +3536,12 @@ private fun ReviewDialog(
                         color = jessiReadableText(mint), fontSize = 11.sp)
                 }
                 TextEntry("برای چی بود؟ (توضیح اختیاری)", note, { note = it }, singleLine = false)
+                if (!isSimulation && row.sender.isNotBlank() && accountId != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = rememberSender, onCheckedChange = { rememberSender = it })
+                        Text("این فرستنده همیشه همین حساب را پیشنهاد کند", fontSize = 12.sp)
+                    }
+                }
                 if (isSimulation) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = testRegistrationConsent,
@@ -3532,6 +3559,11 @@ private fun ReviewDialog(
             Button(
                 onClick = {
                     accountId?.let {
+                        if (rememberSender && !isSimulation && row.sender.isNotBlank()) {
+                            val mappings = SmsRuleStore.senderAccounts(context).toMutableMap()
+                            mappings[SmsRuleStore.senderKey(row.sender)] = it
+                            SmsRuleStore.saveSenderAccounts(context, mappings)
+                        }
                         onAccept(it, category, note, selectedUnit,
                             if (asCollection) receivableId else null)
                     }

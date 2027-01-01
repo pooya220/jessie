@@ -13,6 +13,7 @@ import ir.jessi.finance.sms.SmsReviewNotifications
 import ir.jessi.finance.notifications.FinanceReminderScheduler
 import ir.jessi.finance.widgets.JessiWidgetUpdater
 import ir.jessi.finance.sms.BankSmsParser
+import ir.jessi.finance.sms.SmsRuleStore
 import java.util.UUID
 import kotlinx.coroutines.withContext
 
@@ -250,7 +251,7 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
     }
     fun simulateSms(raw: String, sender: String, onComplete: (String, SmsReview?) -> Unit) =
         viewModelScope.launch(Dispatchers.IO) {
-            val result = BankSmsParser.parse(raw, sender)
+            val result = BankSmsParser.parse(raw, sender, SmsRuleStore.load(getApplication()))
             var newReview: SmsReview? = null
             val report = if (result == null) {
                 "این متن تراکنش بانکی تشخیص داده نشد"
