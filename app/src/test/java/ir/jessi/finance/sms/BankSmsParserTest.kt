@@ -4,6 +4,31 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BankSmsParserTest {
+    @Test fun shahrCardTransferUsesWithdrawalAmountNotBalance() {
+        val sms = """
+            *بانک شهر*
+            انتقال وجه کارتي
+            برداشت از:7000000000000
+            مبلغ:12,345,677ريال
+            موجودي:987,654,321 ريال
+            1405/10/8 14:43:25
+        """.trimIndent()
+        val r = BankSmsParser.parse(sms)
+        assertNotNull(r)
+        assertEquals("بانک شهر", r?.bankName)
+        assertEquals("OUT", r?.kind)
+        assertEquals(12_345_677L, r?.amountRaw)
+        assertEquals(1_234_568L, r?.amountToman)
+        assertEquals(BankSmsParser.RIAL, r?.amountUnit)
+    }
+
+    @Test fun shahrCardTransferRequiresSourceAndLabeledAmount() {
+        assertNull(BankSmsParser.parse("بانک شهر\nانتقال وجه کارتی\nمبلغ: 100 ریال\nموجودی: 900 ریال"))
+        assertNull(BankSmsParser.parse("بانک شهر\nانتقال وجه کارتی\nبرداشت از:7000000000000\nموجودی: 900 ریال"))
+        assertNull(BankSmsParser.parse("بانک شهر\nانتقال وجه کارتی\nواریز به:7000000000000\nمبلغ: 100 ریال"))
+        assertNull(BankSmsParser.parse("بانک دیگر\nانتقال وجه کارتی\nبرداشت از:7000000000000\nمبلغ: 100 ریال"))
+    }
+
     @Test fun shahrDepositTransferUsesAmountNotBalance() {
         val sms = """
             *بانک شهر*

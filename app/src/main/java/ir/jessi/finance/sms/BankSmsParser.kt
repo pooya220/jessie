@@ -19,6 +19,8 @@ object BankSmsParser {
     // Some banks send only a negative amount on a line, followed by date and balance.
     private val signedLine = Regex("""^(?:مبلغ\s*[:：]?\s*)?([0-9][0-9,٬،.]{0,20})\s*([+＋\-−])\s*$""")
     private val shahrTransferTitle = Regex("""^انتقال\s+وجه\s+با\s+سپرده$""")
+    private val shahrCardTransferTitle = Regex("""^انتقال\s+وجه\s+کارتی$""")
+    private val withdrawalSource = Regex("""^برداشت\s+از\s*[:：]\s*[0-9][0-9 -]{5,}$""")
     private val depositDestination = Regex("""^واریز\s+به\s*[:：]\s*[0-9][0-9 -]{5,}$""")
     private val labeledAmount = Regex("""^مبلغ[ \t]*[:：]?[ \t]*([0-9][0-9,٬،. ]{0,24})[ \t]*(ریال|تومان)$""")
     private val jalaliDate = Regex("""14[0-9]{2}/[0-9]{1,2}/[0-9]{1,2}""")
@@ -73,19 +75,22 @@ object BankSmsParser {
         if (credit && debit) return null
 
         if (text.contains("انتقال") || text.contains("کارت به کارت")) {
-            // Only recognize the explicit Shahr deposit-destination format. Other
-            // transfers can describe either side of a transaction and need review.
+            // Shahr identifies the account direction explicitly in these two formats.
             val lines = text.lineSequence().map { it.trim().trim('*').trim() }.toList()
-            if (bank != "بانک شهر" || text.contains("کارت به کارت") || debit ||
-                lines.none { shahrTransferTitle.matches(it) } ||
-                lines.none { depositDestination.matches(it) }
-            ) return null
+            if (bank != "بانک شهر" || text.contains("کارت به کارت")) return null
+            val isDeposit = credit && !debit &&
+                lines.any { shahrTransferTitle.matches(it) } &&
+                lines.any { depositDestination.matches(it) }
+            val isCardDebit = debit && !credit &&
+                lines.any { shahrCardTransferTitle.matches(it) } &&
+                lines.any { withdrawalSource.matches(it) }
+            if (!isDeposit && !isCardDebit) return null
             val match = lines.mapNotNull { labeledAmount.matchEntire(it) }.singleOrNull() ?: return null
             val amount = number(match.groupValues[1]) ?: return null
             val unit = if (match.groupValues[2] == "ریال") RIAL else TOMAN
             val toman = if (unit == RIAL) rialToToman(amount) else amount
             if (!validAmount(toman)) return null
-            return Result(toman, "IN", amount, unit, bank)
+            return Result(toman, if (isCardDebit) "OUT" else "IN", amount, unit, bank)
         }
 
         val candidates = currencyAmount.findAll(text).filter { match ->
