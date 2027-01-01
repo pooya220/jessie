@@ -37,8 +37,8 @@ private fun palette(style: String, dark: Boolean): List<Color> = when(style) {
         else listOf(Color(0xFFF8EBF6), Color(0xFFFBE5D7), Color(0xFFF7F3F3))
     "minimal" -> if (dark) listOf(Color(0xFF11152A), Color(0xFF171C32))
         else listOf(Color(0xFFF7F9FB), Color(0xFFEAF3F5))
-    else -> if (dark) listOf(Color(0xFF080D25), Color(0xFF121B38), Color(0xFF1A1334))
-        else listOf(Color(0xFFF1EEFC), Color(0xFFE9F4FF), Color(0xFFF9F7FF))
+    else -> if (dark) listOf(Color(0xFF070C1B), Color(0xFF0B1429), Color(0xFF101129))
+        else listOf(Color(0xFFF5F7FF), Color(0xFFEBF0FF), Color(0xFFF9F6FF))
 }
 
 @Composable
@@ -83,12 +83,12 @@ fun JessiBackdrop(
         } else if (style != "minimal") {
             Canvas(Modifier.fillMaxSize()) {
                 val span = maxOf(size.width, size.height)
-                val a = Offset(size.width * .12f, size.height * .22f)
-                val b = Offset(size.width * .88f, size.height * .75f)
+                val a = Offset(size.width * .04f, size.height * .07f)
+                val b = Offset(size.width * .98f, size.height * .91f)
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(
-                            if (dark) Color(0x3536A8FF) else Color(0x334EA4F0),
+                            if (dark) Color(0x71337BFF) else Color(0x3953B9FF),
                             Color.Transparent
                         ), center = a, radius = span * .72f
                     ), radius = span * .72f, center = a
@@ -96,7 +96,7 @@ fun JessiBackdrop(
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(
-                            if (dark) Color(0x3E9363FF) else Color(0x30A78BFA),
+                            if (dark) Color(0x649250FF) else Color(0x44B599FF),
                             Color.Transparent
                         ), center = b, radius = span * .66f
                     ), radius = span * .66f, center = b

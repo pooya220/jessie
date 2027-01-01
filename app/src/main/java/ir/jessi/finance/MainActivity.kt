@@ -524,9 +524,9 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
                 val headerButtonShape = RoundedCornerShape(16.dp)
                 val headerGlass = Brush.linearGradient(
                     if (darkMode) listOf(
-                        Color(0xFF1B2550), Color(0xFF111D3D), Color(0xFF2A2054)
+                        Color(0xFF192744), Color(0xFF111A30)
                     ) else listOf(
-                        Color(0xFFF0EAFF), Color(0xFFE8F2FF), Color(0xFFF8F5FF)
+                        Color.White, Color(0xFFF0F1FB)
                     )
                 )
                 IconButton(
@@ -579,16 +579,16 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
             val dockShape = RoundedCornerShape(36.dp)
             val dockGlass = Brush.linearGradient(
                 if (darkMode) listOf(
-                    Color(0xF2101936), Color(0xF01A2043), Color(0xF31B1638)
+                    Color(0xFA111B34), Color(0xFA10152A), Color(0xFA191730)
                 ) else listOf(
-                    Color(0xF8FFFFFF), Color(0xEDF0F3FF), Color(0xF7FFFFFF)
+                    Color(0xFFFFFFFF), Color(0xFFF5F3FD), Color(0xFFFFFFFF)
                 )
             )
             val dockStroke = Brush.horizontalGradient(
                 if (darkMode) listOf(
-                    Color(0xFF479BFA).copy(alpha = .7f),
-                    Color(0xFF9370FF).copy(alpha = .8f),
-                    Color(0xFFD276EC).copy(alpha = .75f)
+                    Color(0xFF4E9DE8).copy(alpha = .70f),
+                    Color(0xFF8A78F9).copy(alpha = .55f),
+                    Color(0xFF7964B9).copy(alpha = .55f)
                 ) else listOf(
                     Color.White, Color(0xFFCBBEF4), Color.White
                 )
@@ -1716,10 +1716,17 @@ private fun SettingsToggle(
 @Composable
 private fun FinanceSummaryChip(title: String, value: Long, income: Boolean, modifier: Modifier = Modifier, hidden: Boolean = false) {
     val color = if (income) Color(0xFF00C68E) else Color(0xFFFF689C)
-    val chipColor = if (LocalJessiDark.current) color.copy(alpha = .14f)
-        else if (income) Color(0xFFDDF8EA) else Color(0xFFFFE7EE)
+    val dark = LocalJessiDark.current
+    val chipColor = if (dark) {
+        if (income) Color(0xFF163F58) else Color(0xFF432C61)
+    } else {
+        if (income) Color(0xFFE9FBF7) else Color(0xFFFFF0F6)
+    }
+    val chipShape = RoundedCornerShape(16.dp)
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(chipColor).padding(12.dp),
+        modifier.clip(chipShape).background(chipColor)
+            .border(1.dp, color.copy(alpha = if (dark) .34f else .16f), chipShape)
+            .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text((if (income) "↗ " else "↘ ") + title, fontSize = 11.sp,
@@ -1739,7 +1746,7 @@ private fun PeriodSwitcher(
     onPrevious: () -> Unit, onNext: () -> Unit
 ) {
     val dark = LocalJessiDark.current
-    val panel = if (dark) Color(0xFF252252) else Color(0xFFEBF5F3)
+    val panel = if (dark) Color(0xFF1A2542) else Color(0xFFF0EDFC)
     val jalaliDate = Jalali.of(period.start)
     val monthNames = listOf("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
         "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
@@ -1833,24 +1840,27 @@ private fun Tile(
         if (dark) financePurple else financeAqua
     } else accent
     val shape = RoundedCornerShape(18.dp)
-    val base = if (dark) Color(0xF2111830) else Color(0xF5FAFBFF)
-    val aurora = if (dark) Brush.linearGradient(listOf(
-        Color(0xF2192344), Color(0xF2132140),
-        Color(0xF2221E43), Color(0xF1111830)
-    )) else Brush.linearGradient(listOf(
-        Color(0xF6F4F0FF), Color(0xF5F0F7FF), Color(0xF8F5F8FF), Color(0xF9FFFFFF)
+    // Quiet glass panels: keep the stronger gradients for balance and active controls.
+    val base = if (dark) Color(0xFF0D152B) else Color(0xFFFFFFFF)
+    val aurora = Brush.verticalGradient(if (dark) listOf(
+        Color(0xFF17213C), Color(0xFF11182F), Color(0xFF10162A)
+    ) else listOf(
+        Color(0xFFFFFFFF), Color(0xFFFAFAFF), Color(0xFFF4F5FC)
     ))
     val glow = Brush.radialGradient(listOf(
-        if (dark) Color(0x253E62F4) else tint.copy(alpha = .095f),
-        if (dark) Color(0x12B466FF) else Color.Transparent,
+        tint.copy(alpha = if (dark) .11f else .045f),
         Color.Transparent
-    ), radius = 560f)
+    ), radius = 420f)
+    val rim = Brush.linearGradient(if (dark) listOf(
+        Color(0xFF465B94), tint.copy(alpha = .28f), Color(0xFF26314F)
+    ) else listOf(
+        Color.White, Color(0xFFE2E5F4), tint.copy(alpha = .20f)
+    ))
     Surface(
         modifier = modifier, color = base, shape = shape,
         contentColor = if (dark) Color.White else MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp,
-            if (dark) tint.copy(alpha = .35f) else tint.copy(alpha = .19f)),
-        shadowElevation = if (dark) 4.dp else 2.dp
+        border = BorderStroke(1.dp, rim),
+        shadowElevation = if (dark) 2.dp else 5.dp
     ) {
         Column(
             Modifier.background(aurora).background(glow)
@@ -1932,16 +1942,17 @@ private fun Dashboard(
     // undated or fully-settled records. Do not include the total lifetime balance.
     val nextMonthDue = UpcomingDebtPlanner.nextMonth(debts, nowEpoch)
     val heroGradient = if (dark)
-        Brush.linearGradient(listOf(Color(0xF3212861), Color(0xF2123560), Color(0xF32C1B58)))
-    else Brush.linearGradient(listOf(Color(0xF1E9E4FF), Color(0xF2E5F4FF), Color(0xF5F4F1FF)))
+        Brush.linearGradient(listOf(Color(0xFF173E78), Color(0xFF263E89), Color(0xFF4A257D)))
+    else Brush.linearGradient(listOf(Color(0xFFD8E9FF), Color(0xFFE2D9FF), Color(0xFFF1E8FF)))
+    val heroRim = Brush.linearGradient(if (dark) listOf(
+        Color(0xFF54CFFF), Color(0xFF7E82FF), Color(0xFFB36CFF)
+    ) else listOf(Color.White, Color(0xFFB2B7F5), Color(0xFFD0B5F8)))
     val heroShape = RoundedCornerShape(19.dp)
 
     // Dashboard follows the reference top-to-bottom, using real account and period data.
     Column(
         Modifier.fillMaxWidth().clip(heroShape).background(heroGradient)
-            .border(BorderStroke(1.dp,
-                if (dark) Color(0xFF8979F2).copy(alpha = .56f)
-                else Color(0xFFD2D2EE)), heroShape)
+            .border(BorderStroke(1.dp, heroRim), heroShape)
             .padding(11.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {

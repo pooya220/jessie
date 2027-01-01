@@ -83,10 +83,10 @@ fun SpendingCategoryChart(transactions: List<Transaction>) {
     val total = rows.sumOf { it.second }
     val dark = MaterialTheme.colorScheme.background.red < .1f
     val colors = if (dark)
-        listOf(Color(0xFF22C8FF), Color(0xFF5C7BFF), Color(0xFFFFCC62),
-            Color(0xFFF253C9), Color(0xFFAA58FF))
-    else listOf(Color(0xFF08AB67), Color(0xFF27A9F1), Color(0xFFFFBE4A),
-        Color(0xFFF16FC3), Color(0xFFB478FD))
+        listOf(Color(0xFF39D6F8), Color(0xFF8C7BFF), Color(0xFFFFCB73),
+            Color(0xFFF18FBF), Color(0xFF4DD9B2))
+    else listOf(Color(0xFF168ABF), Color(0xFF7253D9), Color(0xFFD58D22),
+        Color(0xFFD75299), Color(0xFF158D72))
     val track = MaterialTheme.colorScheme.outline.copy(alpha = .3f)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("تفکیک هزینه‌ها", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = jessiReadableText(androidx.compose.material3.LocalContentColor.current))

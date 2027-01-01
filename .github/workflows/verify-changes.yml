@@ -31,5 +31,15 @@ jobs:
       - name: Compile Jessie and run unit tests
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
 
-      # Only compile and test pull requests; release signing is performed
-      # with the owner's permanent key after matching signature input exists.
+      # Preserve the exact build for the owner's offline permanent signer.
+      # This artifact is an intermediate input and must never be distributed as official.
+      - name: Build offline signing input
+        run: gradle --no-daemon :app:assembleRelease
+
+      - name: Upload offline signing input
+        uses: actions/upload-artifact@v4
+        with:
+          name: jessie-signing-input-${{ github.sha }}
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
