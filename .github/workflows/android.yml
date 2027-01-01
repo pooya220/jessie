@@ -48,7 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)
-          if [[ "$VERSION" == "0.11.36" ]]; then
+          if [[ "$VERSION" == "0.11.36" && -f "signing/v${VERSION}.sigblock.b64" ]]; then
             mkdir -p "$RUNNER_TEMP/jessi-verified-input"
             gh run download 53153082367 \
               --repo "$GITHUB_REPOSITORY" \
