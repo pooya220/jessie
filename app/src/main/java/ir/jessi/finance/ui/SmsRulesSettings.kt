@@ -34,6 +34,30 @@ private fun EditRulesDialog(title: String, onDismiss: () -> Unit, onSave: () -> 
 }
 
 @Composable
+private fun SmsRulePreview(rules: SmsRules) {
+    var expanded by remember { mutableStateOf(false) }
+    var sender by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf("") }
+    var tested by remember { mutableStateOf(false) }
+    TextButton(onClick = { expanded = !expanded }) {
+        Text(if (expanded) "بستن تست" else "تست تشخیص بدون ثبت")
+    }
+    if (expanded) {
+        RulesField(sender, { sender = it; tested = false }, "فرستنده، اختیاری")
+        RulesField(body, { body = it; tested = false }, "متن پیامک", true)
+        OutlinedButton(onClick = { tested = true }, enabled = body.isNotBlank()) { Text("اجرای تست") }
+        if (tested) {
+            val result = BankSmsParser.parse(body, sender, rules)
+            Text(if (result == null) "تشخیص داده نشد"
+                else "${result.bankName.ifBlank { "بانک نامشخص" }} · " +
+                    (if (result.kind == "IN") "واریز" else "برداشت") +
+                    " · ${result.amountRaw} " + (if (result.amountUnit == "RIAL") "ریال" else if (result.amountUnit == "TOMAN") "تومان" else "واحد نامشخص"),
+                color = if (result == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
 fun SmsRulesSettings() {
     val context = LocalContext.current
     var rules by remember { mutableStateOf(SmsRuleStore.load(context)) }
@@ -79,6 +103,7 @@ fun SmsRulesSettings() {
                     Text("$title · ${words.size}")
                 }
             }
+            SmsRulePreview(rules)
             OutlinedButton(onClick = { deleteAction = {
                 SmsRuleStore.reset(context); rules = SmsRules(); bankIndex = null
             } }, modifier = Modifier.fillMaxWidth()) { Text("بازگردانی قواعد پیش‌فرض") }
@@ -144,6 +169,10 @@ fun SmsRulesSettings() {
                     RulesField(amount, { amount = it }, "برچسب مبلغ")
                     RulesField(account, { account = it }, "برچسب حساب، اختیاری")
                     RulesField(excluded, { excluded = it }, "برچسب متناقض، اختیاری")
+                    val draft = SmsPattern(title.trim(), kind, amount.trim(), account.trim(), excluded.trim())
+                    val patterns = if (index < 0) bank.patterns + draft else bank.patterns.toMutableList().apply { set(index, draft) }
+                    val banks = rules.banks.toMutableList().apply { set(bi, bank.copy(patterns = patterns)) }
+                    if (title.isNotBlank() && amount.isNotBlank()) SmsRulePreview(rules.copy(banks = banks))
                 }
             }
         }
