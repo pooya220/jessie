@@ -4,6 +4,57 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BankSmsParserTest {
+    @Test fun shahrDepositTransferUsesAmountNotBalance() {
+        val sms = """
+            *بانک شهر*
+            انتقال وجه با سپرده
+            واريز به:7000000000000
+            مبلغ:45,678,917ريال
+            موجودي:50,123,456ريال
+            1405/10/8 13:00:43
+        """.trimIndent()
+        val result = BankSmsParser.parse(sms)
+        assertNotNull(result)
+        assertEquals("بانک شهر", result?.bankName)
+        assertEquals("IN", result?.kind)
+        assertEquals(45_678_917L, result?.amountRaw)
+        assertEquals(4_567_892L, result?.amountToman)
+        assertEquals(BankSmsParser.RIAL, result?.amountUnit)
+    }
+
+    @Test fun shahrCardPurchaseUsesAmountNotBalance() {
+        val sms = """
+            *بانک شهر*
+            خريد با کارت
+            برداشت از:7000000000000
+            مبلغ:12,340,000ريال
+            موجودي: 8,765,432 ريال
+            1405/10/11 16:05:30
+        """.trimIndent()
+        val result = BankSmsParser.parse(sms)
+        assertNotNull(result)
+        assertEquals("بانک شهر", result?.bankName)
+        assertEquals("OUT", result?.kind)
+        assertEquals(12_340_000L, result?.amountRaw)
+        assertEquals(1_234_000L, result?.amountToman)
+        assertEquals(BankSmsParser.RIAL, result?.amountUnit)
+    }
+
+    @Test fun shahrTransferAcceptsArabicDigitsAndSender() {
+        val sms = "انتقال وجه با سپرده\nواریز به:۷۰۰۰۰۰۰۰۰۰۰۰۰\nمبلغ: ١٢٬٣٤٠ ريال\nموجودی: ۹۹٬۰۰۰ ریال"
+        val result = BankSmsParser.parse(sms, "BANK-SHAHR")
+        assertEquals("IN", result?.kind)
+        assertEquals("بانک شهر", result?.bankName)
+        assertEquals(1_234L, result?.amountToman)
+    }
+
+    @Test fun shahrTransferRequiresExplicitDestinationAndAmount() {
+        assertNull(BankSmsParser.parse("بانک شهر\nانتقال وجه با سپرده\nمبلغ: 100 ریال\nموجودی: 900 ریال"))
+        assertNull(BankSmsParser.parse("بانک شهر\nانتقال وجه با سپرده\nواریز به:7000000000000\nموجودی: 900 ریال"))
+        assertNull(BankSmsParser.parse("بانک شهر\nانتقال وجه با سپرده\nواریز به:7000000000000\nبرداشت از:7000000000001\nمبلغ: 100 ریال"))
+        assertNull(BankSmsParser.parse("بانک دیگر\nانتقال وجه با سپرده\nواریز به:7000000000000\nمبلغ: 100 ریال"))
+    }
+
     @Test fun debitInRials() {
         val result = BankSmsParser.parse("برداشت مبلغ ۱٬۲۵۰٬۰۰۰ ریال از حساب")
         assertEquals(125000L, result?.amountToman)
