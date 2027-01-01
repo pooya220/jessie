@@ -47,6 +47,7 @@ import java.util.Locale
 import java.text.NumberFormat
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -537,7 +538,7 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
                         if (showSettings && settingsSection.value != "home") settingsSection.value = "home"
                         else showSettings = !showSettings
                     },
-                    modifier = Modifier.align(Alignment.CenterLeft)
+                    modifier = Modifier.align(AbsoluteAlignment.CenterLeft)
                         .size(48.dp).clip(headerButtonShape)
                         .background(headerGlass)
                         .border(
@@ -558,7 +559,7 @@ private fun JessiHome(openReviewId: Long, openReminderTab: String?,
                 }
                 IconButton(
                     onClick = onToggleTheme,
-                    modifier = Modifier.align(Alignment.CenterRight)
+                    modifier = Modifier.align(AbsoluteAlignment.CenterRight)
                         .size(48.dp).clip(headerButtonShape)
                         .background(headerGlass)
                         .border(
