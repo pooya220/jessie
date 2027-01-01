@@ -31,15 +31,35 @@ jobs:
       - name: Compile Jessie and run unit tests
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
 
-      # Preserve the exact build for the owner's offline permanent signer.
-      # This artifact is an intermediate input and must never be distributed as official.
-      - name: Build offline signing input
-        run: gradle --no-daemon :app:assembleRelease
+      - name: Configure separate preview application ID
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path("app/build.gradle.kts")
+          text = gradle.read_text()
+          assert text.count('applicationId = "ir.jessi.finance"') == 1
+          assert text.count('versionName = "0.11.36"') == 1
+          gradle.write_text(text.replace(
+              'applicationId = "ir.jessi.finance"',
+              'applicationId = "ir.jessi.finance.preview"'
+          ).replace('versionName = "0.11.36"', 'versionName = "0.11.36-preview"'))
+          Path("app/src/main/res/values/strings.xml").write_text(
+              '<resources><string name="app_name">جسی آزمایشی</string></resources>\n',
+              encoding="utf-8",
+          )
+          PY
 
-      - name: Upload offline signing input
+      - name: Build separate non-debuggable preview
+        run: |
+          gradle --no-daemon :app:assembleRelease
+          mkdir -p preview
+          cp app/build/outputs/apk/release/app-release.apk preview/Jessi-v0.11.36-preview.apk
+
+      - name: Upload separate preview
         uses: actions/upload-artifact@v4
         with:
-          name: jessie-signing-input-${{ github.sha }}
-          path: app/build/outputs/apk/release/app-release.apk
+          name: jessi-0.11.36-side-by-side-preview
+          path: preview/Jessi-v0.11.36-preview.apk
           if-no-files-found: error
           retention-days: 7
